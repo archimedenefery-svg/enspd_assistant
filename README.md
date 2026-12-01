@@ -12,7 +12,7 @@ Projet de l'UE Gestion des Projets de Génie Logiciel (EPD-GIT-5052), 2026-2027.
 | `core/` | Modèle de données, connexion, règle de diffusion, chargement des données | 1 ✅ |
 | `data/` | Données de démonstration (`seed_demo.json`) et base locale | 1 ✅ |
 | `tests/` | Tests automatiques (`python -m pytest`) | 1 ✅ |
-| `bot/` | Bot Telegram | 2 |
+| `bot/` | Bot Telegram : menu, fiches, services, avis | 2 ✅ |
 | `nlp/` | Moteur de compréhension des questions | 3 |
 | `admin/` | Interface d'administration + API | 4 |
 | `miniapp/` | Mini-app « Plans d'orientation » | 5 |
@@ -26,8 +26,16 @@ python -m venv venv
 pip install -r requirements.txt
 Copy-Item .env.example .env      # puis ouvrir .env et coller le token du bot
 python -m core.seed              # crée data\enspd.db avec les fiches de démonstration
-python -m pytest                 # doit afficher : 7 passed
+python -m pytest                 # doit afficher : 15 passed
 ```
+
+## Lancer le bot
+
+```powershell
+python -m bot.main               # arrêt : Ctrl+C
+```
+
+Un token ne peut être utilisé que par **un seul programme à la fois** : ne lance pas le bot sur deux PC en même temps (erreur « Conflict »).
 
 ## Règles importantes
 

@@ -17,3 +17,7 @@ SEUIL_CONFIANCE = float(os.getenv("SEUIL_CONFIANCE", "0.60"))
 # Mode démonstration : le bot sert aussi les fiches BROUILLON, avec un bandeau
 # « non validé ». À désactiver (0) dès que le référent a validé les fiches.
 MODE_DEMO = os.getenv("MODE_DEMO", "1") == "1"
+
+# Sel utilisé pour anonymiser l'identifiant Telegram dans les statistiques (BNF-08).
+# Mettre une longue chaîne aléatoire dans .env et ne plus la changer.
+HASH_SEL = os.getenv("HASH_SEL", "changer-ce-sel")

@@ -8,7 +8,7 @@ où les brouillons sont servis avec un avertissement.
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from core.models import FicheQR, Statut, Theme
+from core.models import FicheQR, Service, Statut, Theme
 
 
 def statuts_diffusables(mode_demo: bool) -> tuple[Statut, ...]:
@@ -37,3 +37,21 @@ def fiches_du_theme(session: Session, code_theme: str, mode_demo: bool = False) 
 
 def themes(session: Session) -> list[Theme]:
     return list(session.scalars(select(Theme).order_by(Theme.ordre)))
+
+
+def fiche_par_code(session: Session, code: str, mode_demo: bool = False) -> FicheQR | None:
+    """Une fiche précise, seulement si elle est diffusable (même règle que la liste)."""
+    req = (
+        select(FicheQR)
+        .where(FicheQR.code == code, FicheQR.statut.in_(statuts_diffusables(mode_demo)))
+        .options(selectinload(FicheQR.service), selectinload(FicheQR.theme))
+    )
+    return session.scalar(req)
+
+
+def services(session: Session) -> list[Service]:
+    return list(session.scalars(select(Service).order_by(Service.nom)))
+
+
+def service_par_code(session: Session, code: str) -> Service | None:
+    return session.scalar(select(Service).where(Service.code == code).options(selectinload(Service.lieu)))
