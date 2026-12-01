@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from core.db import init_db, session_scope
-from core.models import FicheQR, Formulation, Service, Statut, Theme
+from core.models import FicheQR, Formulation, Lieu, Service, Statut, Theme
 
 FICHIER = Path(__file__).resolve().parent.parent / "data" / "seed_demo.json"
 
@@ -34,6 +34,10 @@ def charger(session: Session, donnees: dict) -> dict:
         obj = session.scalar(select(Service).where(Service.code == s["code"])) or Service(code=s["code"])
         for k in ("nom", "missions", "responsable", "horaires", "contact"):
             setattr(obj, k, s.get(k))
+        if s.get("lieu"):                     # facultatif : bâtiment, étage, bureau, latitude, longitude
+            obj.lieu = obj.lieu or Lieu()
+            for k in ("batiment", "etage", "bureau", "latitude", "longitude"):
+                setattr(obj.lieu, k, s["lieu"].get(k))
         session.add(obj)
         services[s["code"]] = obj
         compte["services"] += 1

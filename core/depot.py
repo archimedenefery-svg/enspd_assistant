@@ -73,8 +73,10 @@ def profil(session: Session, utilisateur_hash: str) -> Profil | None:
 
 
 def enregistrer_profil(session: Session, utilisateur_hash: str, niveau: str | None = None,
-                       filiere: str | None = None) -> Profil:
+                       filiere: str | None = None, etape: int | None = None) -> Profil:
     p = session.get(Profil, utilisateur_hash) or Profil(utilisateur_hash=utilisateur_hash)
+    if etape is not None:
+        p.etape = etape
     if niveau is not None:
         p.niveau = niveau
     if filiere is not None:

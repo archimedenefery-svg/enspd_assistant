@@ -72,6 +72,8 @@ class Lieu(Base):
     bureau: Mapped[str | None] = mapped_column(String(40))
     x: Mapped[float | None] = mapped_column(Float)                  # 0 à 100, % de la largeur du plan
     y: Mapped[float | None] = mapped_column(Float)                  # 0 à 100, % de la hauteur du plan
+    latitude: Mapped[float | None] = mapped_column(Float)           # GPS, pour l'épingle sur la carte Telegram
+    longitude: Mapped[float | None] = mapped_column(Float)
 
     plan: Mapped[Plan | None] = relationship(back_populates="lieux")
     services: Mapped[list[Service]] = relationship(back_populates="lieu")
@@ -195,5 +197,6 @@ class Profil(Base):
     utilisateur_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     niveau: Mapped[str | None] = mapped_column(String(10))      # ex. N3, MP
     filiere: Mapped[str | None] = mapped_column(String(20))
+    etape: Mapped[int | None] = mapped_column(Integer)          # dernière étape du parcours marquée « faite »
     mis_a_jour: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc),
                                                  onupdate=lambda: datetime.now(timezone.utc))

@@ -1,15 +1,29 @@
 {
-  "_explication": "Menu d'accueil du bot (version 1). Chaque rubrique regroupe des fiches de la base (par leur code). Une rubrique avec une seule fiche l'affiche directement. 'filieres' vide = la question de la filière n'est pas posée.",
+  "_explication": "Menu d'accueil du bot. Chaque rubrique regroupe des fiches (par leur code) ou déclenche une action. 'large' = bouton sur toute la largeur. 'parcours' = les étapes du guide pas à pas. 'liens.systhag' : adresse du portail (vide = bouton masqué). 'filieres' vide = question non posée.",
   "rubriques": [
-    {"code": "INS", "emoji": "📝", "libelle": "Inscription administrative", "fiches": ["QR-INS-001", "QR-ORI-001"]},
-    {"code": "MAT", "emoji": "🔢", "libelle": "Mon matricule", "fiches": ["QR-INS-002"]},
-    {"code": "SYS", "emoji": "🔑", "libelle": "Mot de passe SYSTHAG", "fiches": ["QR-INS-003", "QR-INS-004"]},
-    {"code": "QUI", "emoji": "🧾", "libelle": "Quitus : payer, valider", "fiches": ["QR-INS-005", "QR-FRA-001", "QR-FRA-002", "QR-PRO-001"]},
-    {"code": "DOC", "emoji": "📄", "libelle": "Relevés et certificats", "fiches": ["QR-PRO-002", "QR-PRO-003"]},
-    {"code": "BUR", "emoji": "📍", "libelle": "Trouver un bureau", "action": "services"},
-    {"code": "AUT", "emoji": "📚", "libelle": "Autres sujets", "action": "themes"},
-    {"code": "PRF", "emoji": "👤", "libelle": "Mon niveau", "action": "profil"}
+    {"code": "PAR", "emoji": "🧭", "libelle": "Où en suis-je ? Mon parcours en 7 étapes", "action": "parcours", "large": true},
+    {"code": "INS", "emoji": "✍️", "libelle": "Inscription", "fiches": ["QR-INS-001", "QR-ORI-001"]},
+    {"code": "MAT", "emoji": "🪪", "libelle": "Matricule", "fiches": ["QR-INS-002"]},
+    {"code": "SYS", "emoji": "🔐", "libelle": "Mot de passe SYSTHAG", "fiches": ["QR-INS-003", "QR-INS-004"]},
+    {"code": "QUI", "emoji": "🧾", "libelle": "Quitus", "fiches": ["QR-INS-005", "QR-FRA-001", "QR-FRA-002", "QR-PRO-001"]},
+    {"code": "DOC", "emoji": "📜", "libelle": "Relevés & certificats", "fiches": ["QR-PRO-002", "QR-PRO-003"]},
+    {"code": "BUR", "emoji": "🗺️", "libelle": "Trouver un bureau", "action": "services"},
+    {"code": "AUT", "emoji": "🧩", "libelle": "Autres sujets", "action": "themes"},
+    {"code": "PRF", "emoji": "🎓", "libelle": "Mon niveau", "action": "profil"}
   ],
+  "parcours": {
+    "etapes": [
+      {"titre": "Inscription administrative", "fiche": "QR-INS-001"},
+      {"titre": "Récupérer ton matricule", "fiche": "QR-INS-002"},
+      {"titre": "Obtenir ton mot de passe", "fiche": "QR-INS-003"},
+      {"titre": "Te connecter à SYSTHAG", "fiche": "QR-INS-004"},
+      {"titre": "Télécharger tes quitus", "fiche": "QR-INS-005"},
+      {"titre": "Payer et garder le reçu", "fiche": "QR-FRA-001"},
+      {"titre": "Faire valider quitus et reçu", "fiche": "QR-FRA-002"}
+    ],
+    "fin": "QR-PRO-001"
+  },
+  "liens": {"systhag": ""},
   "niveaux": [
     {"code": "N1", "libelle": "Niveau 1"},
     {"code": "N2", "libelle": "Niveau 2"},

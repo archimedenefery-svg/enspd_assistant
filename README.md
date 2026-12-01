@@ -26,7 +26,7 @@ python -m venv venv
 pip install -r requirements.txt
 Copy-Item .env.example .env      # puis ouvrir .env et coller le token du bot
 python -m core.seed              # crée data\enspd.db avec les fiches de démonstration
-python -m pytest                 # doit afficher : 21 passed
+python -m pytest                 # doit afficher : 28 passed
 ```
 
 ## Lancer le bot
@@ -47,5 +47,11 @@ Un token ne peut être utilisé que par **un seul programme à la fois** : ne la
 ## Modifier le menu du bot
 
 Le menu d'accueil est décrit dans `data/menu.json` : libellé et emoji de chaque bouton, fiches regroupées,
-liste des niveaux. La liste `filieres` est vide en V1 : dès qu'elle sera remplie, la question de la filière
+les 7 étapes du parcours guidé, l'adresse du portail SYSTHAG (`liens.systhag`, bouton masqué tant qu'elle est vide)
+et la liste des niveaux. La liste `filieres` est vide en V1 : dès qu'elle sera remplie, la question de la filière
 pourra être ajoutée. Relancer le bot après chaque modification.
+
+## Évolutions de la base
+
+Une colonne facultative ajoutée dans `core/models.py` est créée automatiquement dans une base existante
+au démarrage (`init_db`). Pas besoin de supprimer `data\enspd.db`.

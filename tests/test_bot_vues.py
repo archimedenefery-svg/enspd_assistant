@@ -6,11 +6,11 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from bot import vues
-from bot.main import MENU, anonyme, bouton_retour, ecran_rubrique, longueur_visible
+from bot.main import MENU, anonyme, bouton_retour, ecran_parcours, ecran_rubrique, longueur_visible
 from bot.menu import charger
 from core import depot
 from core.db import creer_moteur, init_db
-from core.models import FicheQR, Statut
+from core.models import FicheQR, Lieu, Statut
 from core.seed import FICHIER, charger as charger_seed
 
 
@@ -39,13 +39,15 @@ def test_menu_json_valide_et_fiches_existantes(session):
     codes = {f.code for f in session.query(FicheQR)}
     for r in menu.rubriques:
         assert set(r.fiches) <= codes, r.code
-    assert [r.code for r in menu.rubriques] == ["INS", "MAT", "SYS", "QUI", "DOC", "BUR", "AUT", "PRF"]
+    assert [r.code for r in menu.rubriques] == ["PAR", "INS", "MAT", "SYS", "QUI", "DOC", "BUR", "AUT", "PRF"]
+    assert {e.fiche for e in menu.parcours} <= codes and menu.fin_parcours in codes
 
 
 def test_menu_deux_boutons_par_ligne():
     clavier = vues.clavier_menu(MENU)
     assert all(len(l) <= 2 for l in clavier.inline_keyboard)
-    assert _callbacks(clavier)[0] == "ru:INS"
+    assert [len(l) for l in clavier.inline_keyboard] == [1, 2, 2, 2, 2]   # parcours en pleine largeur
+    assert _callbacks(clavier)[0] == "ru:PAR"
 
 
 def test_boutons_sans_couleur():
@@ -119,3 +121,66 @@ def test_html_echappe():
 def test_identifiant_anonymise():
     h = anonyme(123456789)
     assert len(h) == 64 and "123456789" not in h
+
+
+# ---------------------------------------------------------------- parcours guidé
+def test_parcours_choix_puis_etapes(session):
+    texte, clavier = ecran_rubrique(session, "PAR", "Test", 5)
+    assert "Où en es-tu" in texte and _callbacks(clavier)[0] == "pa:1"
+    texte, clavier = ecran_parcours(session, "pa:4", 5)[0]
+    assert "Étape 4/7" in texte and "▰▰▰▱▱▱▱" in texte and "SYSTHAG" in texte
+    assert "pa:ok:4" in _callbacks(clavier) and "pa:3" in _callbacks(clavier)
+
+
+def test_parcours_memorise_et_reprend(session):
+    (texte, _), fini = ecran_parcours(session, "pa:ok:4", 5)
+    session.commit()
+    assert not fini and "Étape 5/7" in texte
+    _, clavier = ecran_rubrique(session, "PAR", "Test", 5)
+    assert _callbacks(clavier)[0] == "pa:5"          # bouton « Reprendre à l'étape 5 »
+    assert "✅" in clavier.inline_keyboard[1][0].text  # étape 1 cochée
+
+
+def test_parcours_fin(session):
+    (texte, clavier), fini = ecran_parcours(session, "pa:ok:7", 9)
+    assert fini and "terminé" in texte and "voter" in texte
+
+
+def test_toutes_les_etapes_tiennent_sous_la_banniere(session):
+    for n in range(1, 8):
+        texte, _ = ecran_parcours(session, f"pa:{n}", 1)[0]
+        assert longueur_visible(texte) <= 1024
+
+
+# ---------------------------------------------------------------- fonctions natives
+def test_boutons_copier_et_carte(session):
+    from core.models import Service
+    svc = session.query(Service).filter_by(code="DSE").one()
+    cb = _callbacks(vues.clavier_service(svc))
+    assert "lo:DSE" not in cb                                   # pas de GPS : pas de carte
+    textes = [b.text for l in vues.clavier_service(svc).inline_keyboard for b in l]
+    assert "📋 Copier le contact" in textes                    # contact@enspd-udo.cm est copiable
+    svc.lieu = Lieu(batiment="B", latitude=4.05, longitude=9.70)
+    session.commit()
+    assert "lo:DSE" in _callbacks(vues.clavier_service(svc))
+    vide = session.query(Service).filter_by(code="CINFO").one()  # contact « [à valider] »
+    assert "📋 Copier le contact" not in [b.text for l in vues.clavier_service(vide).inline_keyboard for b in l]
+
+
+def test_reponse_longue_repliable():
+    assert vues.corps_reponse("x" * 400).startswith("<blockquote expandable>")
+    assert "blockquote" not in vues.corps_reponse("court")
+
+
+def test_migration_ajoute_les_colonnes(tmp_path):
+    """Une base créée avant l'ajout d'une colonne la reçoit au démarrage, sans perte de données."""
+    from sqlalchemy import create_engine, inspect, text
+    url = f"sqlite:///{tmp_path / 'ancienne.db'}"
+    e = create_engine(url)
+    with e.begin() as c:
+        c.execute(text("CREATE TABLE profil (utilisateur_hash VARCHAR(64) PRIMARY KEY, niveau VARCHAR(10))"))
+        c.execute(text("INSERT INTO profil VALUES ('abc', 'N3')"))
+    init_db(e)
+    assert "etape" in {col["name"] for col in inspect(e).get_columns("profil")}
+    with e.begin() as c:
+        assert c.execute(text("SELECT niveau FROM profil")).scalar() == "N3"

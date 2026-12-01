@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 from telegram import BotCommand, InlineKeyboardButton as B, Update
-from telegram.constants import ParseMode
+from telegram.constants import ChatAction, ParseMode
 from telegram.error import BadRequest
 from telegram.ext import (
     Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters,
@@ -33,6 +33,7 @@ BANNIERE = Path(__file__).resolve().parent / "assets" / "banniere.jpg"
 LIMITE_LEGENDE = 1024          # Telegram : longueur maximale de la légende d'une photo
 NIVEAU_PASSE = "-"             # l'utilisateur a choisi « Passer »
 MENU = charger_menu()
+EFFET_CONFETTIS = "5046509860389126442"   # effet animé 🎉 de Telegram (conversations privées)
 
 
 def anonyme(user_id: int) -> str:
@@ -83,6 +84,7 @@ async def afficher(q, texte: str, clavier) -> None:
 
 # ---------------------------------------------------------------- commandes
 async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    await update.effective_chat.send_action(ChatAction.TYPING)
     prenom = update.effective_user.first_name
     with session_scope() as s:
         p = depot.profil(s, anonyme(update.effective_user.id))
@@ -104,7 +106,7 @@ async def cmd_aide(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def cmd_contact(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
-    await update.message.reply_text(vues.CONTACT, parse_mode=HTML)
+    await update.message.reply_text(vues.CONTACT, parse_mode=HTML, reply_markup=vues.clavier_contact())
 
 
 async def cmd_services(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
@@ -125,11 +127,14 @@ def ecran_rubrique(s, code: str, prenom: str | None, uid: int):
         return vues.liste_themes(depot.themes(s))
     if r.action == "profil":
         return vues.question_niveau(prenom, False), vues.clavier_niveaux(MENU)
+    if r.action == "parcours":
+        p = depot.profil(s, anonyme(uid))
+        return vues.ecran_parcours_choix(MENU, p.etape if p else None)
     fiches = depot.fiches_par_codes(s, r.fiches, MODE_DEMO)
     if len(fiches) == 1:                                 # une seule fiche : on l'affiche directement
         f = fiches[0]
         id_inter = enregistrer(uid, f"[menu] {f.question_type}", f.id)
-        return vues.carte_fiche(f), vues.clavier_fiche(f, id_inter)
+        return vues.carte_fiche(f), vues.clavier_fiche(f, id_inter, liens=MENU.liens)
     return vues.liste_fiches(r.bouton, fiches, origine=f"r{r.code}")
 
 
@@ -157,7 +162,7 @@ async def boutons(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     await q.answer()
-    ecran = None
+    ecran, fini = None, False
     with session_scope() as s:
         if data == "menu":
             p = depot.profil(s, anonyme(uid))
@@ -179,7 +184,7 @@ async def boutons(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         elif data.startswith("sv:"):
             service = depot.service_par_code(s, data[3:])
             if service:
-                ecran = vues.carte_service(service), vues.clavier_retour_service()
+                ecran = vues.carte_service(service), vues.clavier_service(service)
         elif data.startswith("fi:"):
             _, code, *reste = data.split(":")
             fiche = depot.fiche_par_code(s, code, MODE_DEMO)
@@ -187,15 +192,52 @@ async def boutons(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
                 ecran = "Cette information n'est plus disponible.", vues.clavier_menu(MENU)
             else:
                 id_inter = enregistrer(uid, f"[menu] {fiche.question_type}", fiche.id)
-                ecran = vues.carte_fiche(fiche), vues.clavier_fiche(fiche, id_inter, bouton_retour(reste[0] if reste else ""))
+                ecran = vues.carte_fiche(fiche), vues.clavier_fiche(
+                    fiche, id_inter, bouton_retour(reste[0] if reste else ""), MENU.liens)
+        elif data.startswith("pa"):
+            ecran, fini = ecran_parcours(s, data, uid)
+        elif data.startswith("lo:"):
+            service = depot.service_par_code(s, data[3:])
+            if service and service.lieu and service.lieu.latitude is not None:
+                lieu = service.lieu
+                adresse = ", ".join(x for x in (lieu.batiment and f"Bâtiment {lieu.batiment}", lieu.etage, lieu.bureau) if x)
+                await q.message.reply_venue(lieu.latitude, lieu.longitude, title=service.nom, address=adresse or "ENSPD")
 
     if ecran:
         await afficher(q, *ecran)
+    if fini:                                                     # fin du parcours : message avec confettis
+        try:
+            await q.message.reply_text("🎉", message_effect_id=EFFET_CONFETTIS)
+        except BadRequest:
+            pass
+
+
+def ecran_parcours(s, data: str, uid: int):
+    """pa / pa:liste → choix de l'étape ; pa:<n> → étape n ; pa:ok:<n> → étape n faite.
+    Renvoie (écran, parcours_terminé)."""
+    total = len(MENU.parcours)
+    h = anonyme(uid)
+    morceaux = data.split(":")
+    if len(morceaux) == 3 and morceaux[1] == "ok" and morceaux[2].isdigit():
+        n = int(morceaux[2])
+        depot.enregistrer_profil(s, h, etape=n)
+        if n >= total:
+            return vues.ecran_fin(depot.fiche_par_code(s, MENU.fin_parcours, MODE_DEMO), total), True
+        n += 1
+    elif len(morceaux) == 2 and morceaux[1].isdigit():
+        n = int(morceaux[1])
+    else:
+        p = depot.profil(s, h)
+        return vues.ecran_parcours_choix(MENU, p.etape if p else None), False
+    n = min(max(n, 1), total)
+    fiche = depot.fiche_par_code(s, MENU.parcours[n - 1].fiche, MODE_DEMO)
+    return vues.ecran_etape(MENU, n, fiche), False
 
 
 # ---------------------------------------------------------------- texte libre
 async def texte_libre(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
     """V1 : la question est enregistrée « sans réponse » (BF-05, BF-16). La compréhension arrive à l'étape 3."""
+    await update.effective_chat.send_action(ChatAction.TYPING)
     enregistrer(update.effective_user.id, update.message.text)
     await update.message.reply_text(vues.TEXTE_LIBRE, parse_mode=HTML, reply_markup=vues.clavier_menu(MENU))
 
