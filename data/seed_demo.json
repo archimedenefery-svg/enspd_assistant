@@ -1,0 +1,85 @@
+{
+  "_avertissement": "Données de démonstration rédigées par l'équipe à partir de l'expérience des étudiants. Toutes les fiches sont au statut BROUILLON tant que le référent administratif ne les a pas validées. Les éléments entre crochets sont à compléter avec l'information officielle.",
+  "themes": [
+    {"code": "INS", "nom_fr": "Inscription", "nom_en": "Registration", "emoji": "📝", "ordre": 1},
+    {"code": "FRA", "nom_fr": "Frais", "nom_en": "Fees", "emoji": "💰", "ordre": 2},
+    {"code": "PRO", "nom_fr": "Procédures", "nom_en": "Procedures", "emoji": "📄", "ordre": 3},
+    {"code": "CER", "nom_fr": "Certification", "nom_en": "Certification", "emoji": "🎓", "ordre": 4},
+    {"code": "ORI", "nom_fr": "Orientation", "nom_en": "Academic guidance", "emoji": "🧭", "ordre": 5},
+    {"code": "CAM", "nom_fr": "Trouver un bureau", "nom_en": "Find an office", "emoji": "📍", "ordre": 6}
+  ],
+  "services": [
+    {"code": "DSE", "nom": "Division de la scolarité et des Études", "missions": "Inscriptions administratives, certificats de scolarité, relevés de notes, attestations.", "horaires": "[à valider]", "contact": "contact@enspd-udo.cm"},
+    {"code": "SFAIP", "nom": "Service de la Formation par Alternance et de l'Insertion Professionnelle", "missions": "Inscriptions et suivi des étudiants en formation par alternance, stages, insertion professionnelle.", "horaires": "[à valider]", "contact": "[à valider]"},
+    {"code": "CINFO", "nom": "Cellule informatique", "missions": "Remise des mots de passe du portail SYSTHAG, assistance à la connexion.", "horaires": "[à valider]", "contact": "[à valider]"},
+    {"code": "VALQ", "nom": "Bureau de validation des quitus [nom à confirmer]", "missions": "Validation des quitus sur présentation du reçu de paiement.", "horaires": "[à valider]", "contact": "[à valider]"}
+  ],
+  "fiches": [
+    {
+      "code": "QR-INS-001", "theme": "INS", "service": "DSE",
+      "question_type": "Comment m'inscrire selon mon profil ?",
+      "reponse_fr": "L'inscription administrative dépend de ton profil : formation initiale ou par alternance, entrée en niveau 1 ou en niveau 3, master professionnel ou master recherche. Pièces à fournir : [à valider]. Lieu : [à valider]. Période d'inscription : [à valider].",
+      "formulations": ["comment m'inscrire", "inscription première année", "je veux m'inscrire à l'ENSPD", "inscription en niveau 3", "s'inscrire en master", "procédure d'inscription selon mon profil"]
+    },
+    {
+      "code": "QR-INS-002", "theme": "INS", "service": "DSE",
+      "question_type": "Comment obtenir mon matricule ?",
+      "reponse_fr": "Le matricule est attribué par l'école dès que ton nom figure sur les listes. Tu n'as aucune pièce à fournir. Il te sert surtout à te connecter au portail SYSTHAG. Où et quand le récupérer : [à valider].",
+      "formulations": ["comment avoir mon matricule", "où trouver mon matricule", "je n'ai pas de matricule", "numéro matricule étudiant", "matricule pour SYSTHAG", "récupérer mon matricule"]
+    },
+    {
+      "code": "QR-INS-003", "theme": "INS", "service": "CINFO",
+      "question_type": "Où récupérer mon mot de passe SYSTHAG ?",
+      "reponse_fr": "Le mot de passe du portail SYSTHAG est remis par la cellule informatique. Présente-toi avec ton matricule. Emplacement et horaires de la cellule : [à valider]. En cas d'oubli : [procédure à valider].",
+      "formulations": ["mot de passe systhag", "j'ai oublié mon mot de passe", "où avoir mon mot de passe", "code d'accès au portail", "cellule informatique mot de passe", "je n'arrive pas à me connecter mot de passe"]
+    },
+    {
+      "code": "QR-INS-004", "theme": "INS", "service": "CINFO",
+      "question_type": "Comment me connecter à SYSTHAG ?",
+      "reponse_fr": "Connecte-toi au portail SYSTHAG avec ton matricule et le mot de passe remis par la cellule informatique. Adresse du portail : [à valider]. Si la connexion échoue, adresse-toi à la cellule informatique.",
+      "formulations": ["connexion systhag", "comment accéder à systhag", "adresse du portail étudiant", "se connecter au portail", "lien systhag", "portail étudiant enspd"]
+    },
+    {
+      "code": "QR-INS-005", "theme": "INS", "service": "DSE",
+      "question_type": "Comment télécharger mes quitus ?",
+      "reponse_fr": "Les quitus se téléchargent sur le portail SYSTHAG dès qu'ils sont disponibles. Période de mise à disposition : [à valider]. Ensuite, paye les frais avec ces quitus et garde le reçu.",
+      "formulations": ["télécharger quitus", "où trouver mes quitus", "quitus systhag", "imprimer le quitus", "quitus pas disponible", "avoir mon quitus"]
+    },
+    {
+      "code": "QR-FRA-001", "theme": "FRA", "service": "DSE",
+      "question_type": "Comment payer mes frais avec le quitus ?",
+      "reponse_fr": "Le paiement se fait avec les quitus téléchargés sur SYSTHAG. Un reçu de paiement t'est délivré : garde-le, il est exigé pour la validation. Montants selon ton profil : [à valider]. Lieu et mode de paiement : [à valider]. Échéances : [à valider].",
+      "formulations": ["payer les frais", "où payer la scolarité", "montant des frais d'inscription", "paiement avec le quitus", "combien coûte l'inscription", "frais de scolarité enspd"]
+    },
+    {
+      "code": "QR-FRA-002", "theme": "FRA", "service": "VALQ",
+      "question_type": "Où faire valider mon quitus et mon reçu ?",
+      "reponse_fr": "Après le paiement, présente le quitus et le reçu dans un bureau du campus pour les faire valider. Bureau : [à valider]. Horaires : [à valider]. Délai de validation : [à valider].",
+      "formulations": ["valider mon quitus", "où valider le quitus", "validation quitus et reçu", "faire valider le reçu", "bureau de validation", "qui valide les quitus"]
+    },
+    {
+      "code": "QR-PRO-001", "theme": "PRO", "service": "VALQ",
+      "question_type": "À quoi sert le quitus validé ?",
+      "reponse_fr": "Le quitus validé est exigé pour voter à l'association des étudiants, partir en voyage d'étude, composer les sessions normales (SN), retirer un certificat de scolarité ou des relevés de notes, et déposer une lettre de recommandation. Liste complète : [à valider].",
+      "formulations": ["à quoi sert le quitus", "quitus obligatoire pour composer", "sans quitus je peux composer", "quitus pour voyage d'étude", "quitus pour voter", "pourquoi valider le quitus"]
+    },
+    {
+      "code": "QR-PRO-002", "theme": "PRO", "service": "DSE",
+      "question_type": "Comment obtenir mon relevé de notes ?",
+      "reponse_fr": "La demande de relevé de notes se fait auprès de la Division de la scolarité et des Études. Pièces : quitus validé, carte d'étudiant [à valider]. Frais éventuels : [à valider]. Délai : [à valider].",
+      "formulations": ["relevé de notes", "je veux mon relevé de la L2", "bulletin de notes", "obtenir mes notes", "demande de relevé", "retirer mon relevé"]
+    },
+    {
+      "code": "QR-PRO-003", "theme": "PRO", "service": "DSE",
+      "question_type": "Comment obtenir un certificat de scolarité ?",
+      "reponse_fr": "Le certificat de scolarité se demande à la Division de la scolarité et des Études, sur présentation du quitus validé. Autres pièces : [à valider]. Délai : [à valider].",
+      "formulations": ["certificat de scolarité", "attestation d'inscription", "prouver que je suis étudiant", "document de scolarité", "demander un certificat", "certificat pour une bourse"]
+    },
+    {
+      "code": "QR-ORI-001", "theme": "ORI", "service": "SFAIP",
+      "question_type": "Comment fonctionne la formation par alternance ?",
+      "reponse_fr": "La formation par alternance est suivie par le Service de la Formation par Alternance et de l'Insertion Professionnelle. Conditions d'accès, rythme et pièces : [à valider].",
+      "formulations": ["formation par alternance", "alternance enspd", "étudier en alternance", "inscription en alternance", "service alternance", "travailler et étudier"]
+    }
+  ]
+}

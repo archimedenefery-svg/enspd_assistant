@@ -1,0 +1,6 @@
+# Étape 1 : base de données
+SQLAlchemy>=2.0,<2.1
+python-dotenv>=1.0
+pytest>=8.0
+# Étape 2 : bot Telegram (installé dès maintenant)
+python-telegram-bot>=22.0,<23

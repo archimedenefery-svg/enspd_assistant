@@ -1,0 +1,15 @@
+# Secrets
+.env
+# Environnement Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Base locale (chacun la recrée avec python -m core.seed)
+data/*.db
+# Éditeurs / système
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
