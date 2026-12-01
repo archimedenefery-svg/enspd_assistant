@@ -1,19 +1,24 @@
 """
-Bot Telegram ENSPD Assistant — étape 2 : menu, fiches, services, avis.
+Bot Telegram ENSPD Assistant — version 1 (à faire valider par l'administration).
 
 Lancer :  python -m bot.main      (arrêt : Ctrl+C)
 Un seul programme à la fois peut utiliser un token : ne pas lancer le bot sur deux PC.
 """
 import hashlib
+import html
 import logging
+import re
+from pathlib import Path
 
-from telegram import BotCommand, Update
+from telegram import BotCommand, InlineKeyboardButton as B, Update
 from telegram.constants import ParseMode
+from telegram.error import BadRequest
 from telegram.ext import (
     Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters,
 )
 
 from bot import vues
+from bot.menu import charger as charger_menu
 from core import depot
 from core.config import BOT_TOKEN, HASH_SEL, MODE_DEMO
 from core.db import init_db, session_scope
@@ -24,6 +29,10 @@ logging.getLogger("httpx").setLevel(logging.WARNING)   # évite d'afficher le to
 log = logging.getLogger("enspd")
 
 HTML = ParseMode.HTML
+BANNIERE = Path(__file__).resolve().parent / "assets" / "banniere.jpg"
+LIMITE_LEGENDE = 1024          # Telegram : longueur maximale de la légende d'une photo
+NIVEAU_PASSE = "-"             # l'utilisateur a choisi « Passer »
+MENU = charger_menu()
 
 
 def anonyme(user_id: int) -> str:
@@ -39,12 +48,55 @@ def enregistrer(user_id: int, question: str, fiche_id: int | None = None) -> int
         return i.id
 
 
+def libelle_niveau(code: str | None) -> str | None:
+    return MENU.niveaux.get(code) if code and code != NIVEAU_PASSE else None
+
+
+def longueur_visible(texte_html: str) -> int:
+    return len(html.unescape(re.sub(r"<[^>]+>", "", texte_html)))
+
+
+# ---------------------------------------------------------------- envoi
+async def envoyer_banniere(update: Update, ctx: ContextTypes.DEFAULT_TYPE, texte: str, clavier) -> None:
+    """Message d'accueil : bannière + texte + boutons. L'identifiant de la photo est mémorisé
+    après le premier envoi pour ne pas la renvoyer à chaque /start."""
+    photo = ctx.bot_data.get("banniere_id") or BANNIERE.read_bytes()
+    msg = await update.effective_chat.send_photo(photo, caption=texte, parse_mode=HTML, reply_markup=clavier)
+    ctx.bot_data["banniere_id"] = msg.photo[-1].file_id
+
+
+async def afficher(q, texte: str, clavier) -> None:
+    """Remplace le contenu du message touché. Sous la bannière, on modifie la légende tant
+    qu'elle tient dans la limite de Telegram ; sinon on envoie un nouveau message."""
+    try:
+        if q.message.photo:
+            if longueur_visible(texte) <= LIMITE_LEGENDE:
+                await q.edit_message_caption(caption=texte, parse_mode=HTML, reply_markup=clavier)
+            else:
+                await q.message.reply_text(texte, parse_mode=HTML, reply_markup=clavier)
+        else:
+            await q.edit_message_text(texte, parse_mode=HTML, reply_markup=clavier)
+    except BadRequest as e:
+        if "not modified" not in str(e).lower():   # double appui sur le même bouton : sans effet
+            raise
+
+
 # ---------------------------------------------------------------- commandes
 async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    prenom = update.effective_user.first_name
     with session_scope() as s:
-        clavier = vues.clavier_menu(depot.themes(s))
-    await update.message.reply_text(vues.accueil(update.effective_user.first_name, MODE_DEMO),
-                                    parse_mode=HTML, reply_markup=clavier)
+        p = depot.profil(s, anonyme(update.effective_user.id))
+        niveau = p.niveau if p else None
+    if p is None and MENU.niveaux:                       # premier passage : on demande le niveau
+        await envoyer_banniere(update, ctx, vues.question_niveau(prenom, True), vues.clavier_niveaux(MENU))
+    else:
+        await envoyer_banniere(update, ctx, vues.accueil(prenom, MODE_DEMO, libelle_niveau(niveau)),
+                               vues.clavier_menu(MENU))
+
+
+async def cmd_niveau(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    await update.message.reply_text(vues.question_niveau(None, False), parse_mode=HTML,
+                                    reply_markup=vues.clavier_niveaux(MENU))
 
 
 async def cmd_aide(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
@@ -62,10 +114,38 @@ async def cmd_services(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 # ---------------------------------------------------------------- boutons
+def ecran_rubrique(s, code: str, prenom: str | None, uid: int):
+    """Contenu à afficher quand on touche une rubrique du menu d'accueil."""
+    r = MENU.rubrique(code)
+    if r is None:
+        return None
+    if r.action == "services":
+        return vues.liste_services(depot.services(s))
+    if r.action == "themes":
+        return vues.liste_themes(depot.themes(s))
+    if r.action == "profil":
+        return vues.question_niveau(prenom, False), vues.clavier_niveaux(MENU)
+    fiches = depot.fiches_par_codes(s, r.fiches, MODE_DEMO)
+    if len(fiches) == 1:                                 # une seule fiche : on l'affiche directement
+        f = fiches[0]
+        id_inter = enregistrer(uid, f"[menu] {f.question_type}", f.id)
+        return vues.carte_fiche(f), vues.clavier_fiche(f, id_inter)
+    return vues.liste_fiches(r.bouton, fiches, origine=f"r{r.code}")
+
+
+def bouton_retour(origine: str) -> B | None:
+    if origine.startswith("r") and (r := MENU.rubrique(origine[1:])):
+        return vues.bouton_retour_rubrique(r)
+    if origine.startswith("t"):
+        return B("⬅️ Autres sujets", callback_data="ru:AUT")
+    return None
+
+
 async def boutons(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
     q = update.callback_query
     data = q.data or ""
     uid = update.effective_user.id
+    prenom = update.effective_user.first_name
 
     if data.startswith("av:"):                                   # avis utile / pas utile (BF-07)
         _, id_inter, valeur = data.split(":")
@@ -77,43 +157,47 @@ async def boutons(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     await q.answer()
-
+    ecran = None
     with session_scope() as s:
         if data == "menu":
-            texte, clavier = vues.accueil(update.effective_user.first_name, MODE_DEMO), vues.clavier_menu(depot.themes(s))
-        elif data == "th:CAM":
-            texte, clavier = vues.liste_services(depot.services(s))
+            p = depot.profil(s, anonyme(uid))
+            ecran = vues.accueil(prenom, MODE_DEMO, libelle_niveau(p.niveau if p else None)), vues.clavier_menu(MENU)
+        elif data.startswith("ni:"):
+            code = data[3:]
+            if code == NIVEAU_PASSE or code in MENU.niveaux:
+                depot.enregistrer_profil(s, anonyme(uid), niveau=code)
+                ecran = vues.accueil(prenom, MODE_DEMO, libelle_niveau(code)), vues.clavier_menu(MENU)
+        elif data.startswith("ru:"):
+            ecran = ecran_rubrique(s, data[3:], prenom, uid)
         elif data.startswith("th:"):
             code = data[3:]
             theme = next((t for t in depot.themes(s) if t.code == code), None)
-            if theme is None:
-                return
-            texte, clavier = vues.liste_fiches(theme, depot.fiches_du_theme(s, code, MODE_DEMO))
+            if theme:
+                titre = f"{theme.emoji or ''} {theme.nom_fr}".strip()
+                ecran = vues.liste_fiches(titre, depot.fiches_du_theme(s, code, MODE_DEMO),
+                                          retour=B("⬅️ Autres sujets", callback_data="ru:AUT"), origine=f"t{code}")
         elif data.startswith("sv:"):
             service = depot.service_par_code(s, data[3:])
-            if service is None:
-                return
-            texte, clavier = vues.carte_service(service), vues.clavier_retour()
+            if service:
+                ecran = vues.carte_service(service), vues.clavier_retour_service()
         elif data.startswith("fi:"):
-            fiche = depot.fiche_par_code(s, data[3:], MODE_DEMO)
+            _, code, *reste = data.split(":")
+            fiche = depot.fiche_par_code(s, code, MODE_DEMO)
             if fiche is None:                                    # fiche dépubliée entre-temps
-                texte, clavier = "Cette information n'est plus disponible.", vues.clavier_menu(depot.themes(s))
+                ecran = "Cette information n'est plus disponible.", vues.clavier_menu(MENU)
             else:
                 id_inter = enregistrer(uid, f"[menu] {fiche.question_type}", fiche.id)
-                texte, clavier = vues.carte_fiche(fiche), vues.clavier_fiche(fiche, id_inter)
-        else:
-            return
+                ecran = vues.carte_fiche(fiche), vues.clavier_fiche(fiche, id_inter, bouton_retour(reste[0] if reste else ""))
 
-    await q.edit_message_text(texte, parse_mode=HTML, reply_markup=clavier)
+    if ecran:
+        await afficher(q, *ecran)
 
 
 # ---------------------------------------------------------------- texte libre
 async def texte_libre(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
-    """Étape 2 : la question est enregistrée « sans réponse » (BF-05, BF-16). Le NLP arrive à l'étape 3."""
+    """V1 : la question est enregistrée « sans réponse » (BF-05, BF-16). La compréhension arrive à l'étape 3."""
     enregistrer(update.effective_user.id, update.message.text)
-    with session_scope() as s:
-        clavier = vues.clavier_menu(depot.themes(s))
-    await update.message.reply_text(vues.TEXTE_LIBRE, parse_mode=HTML, reply_markup=clavier)
+    await update.message.reply_text(vues.TEXTE_LIBRE, parse_mode=HTML, reply_markup=vues.clavier_menu(MENU))
 
 
 async def erreur(update: object, ctx: ContextTypes.DEFAULT_TYPE) -> None:
@@ -122,8 +206,9 @@ async def erreur(update: object, ctx: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def au_demarrage(app: Application) -> None:
     await app.bot.set_my_commands([
-        BotCommand("start", "Menu des thèmes"),
+        BotCommand("start", "Menu des démarches"),
         BotCommand("services", "Services et emplacements"),
+        BotCommand("niveau", "Changer mon niveau"),
         BotCommand("contact", "Contacter l'école"),
         BotCommand("aide", "Comment utiliser le bot"),
     ])
@@ -137,6 +222,7 @@ def main() -> None:
     init_db()
     app = Application.builder().token(BOT_TOKEN).post_init(au_demarrage).build()
     app.add_handler(CommandHandler("start", cmd_start))
+    app.add_handler(CommandHandler("niveau", cmd_niveau))
     app.add_handler(CommandHandler("aide", cmd_aide))
     app.add_handler(CommandHandler("contact", cmd_contact))
     app.add_handler(CommandHandler("services", cmd_services))

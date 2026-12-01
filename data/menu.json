@@ -1,0 +1,23 @@
+{
+  "_explication": "Menu d'accueil du bot (version 1). Chaque rubrique regroupe des fiches de la base (par leur code). Une rubrique avec une seule fiche l'affiche directement. 'filieres' vide = la question de la filière n'est pas posée.",
+  "rubriques": [
+    {"code": "INS", "emoji": "📝", "libelle": "Inscription administrative", "fiches": ["QR-INS-001", "QR-ORI-001"]},
+    {"code": "MAT", "emoji": "🔢", "libelle": "Mon matricule", "fiches": ["QR-INS-002"]},
+    {"code": "SYS", "emoji": "🔑", "libelle": "Mot de passe SYSTHAG", "fiches": ["QR-INS-003", "QR-INS-004"]},
+    {"code": "QUI", "emoji": "🧾", "libelle": "Quitus : payer, valider", "fiches": ["QR-INS-005", "QR-FRA-001", "QR-FRA-002", "QR-PRO-001"]},
+    {"code": "DOC", "emoji": "📄", "libelle": "Relevés et certificats", "fiches": ["QR-PRO-002", "QR-PRO-003"]},
+    {"code": "BUR", "emoji": "📍", "libelle": "Trouver un bureau", "action": "services"},
+    {"code": "AUT", "emoji": "📚", "libelle": "Autres sujets", "action": "themes"},
+    {"code": "PRF", "emoji": "👤", "libelle": "Mon niveau", "action": "profil"}
+  ],
+  "niveaux": [
+    {"code": "N1", "libelle": "Niveau 1"},
+    {"code": "N2", "libelle": "Niveau 2"},
+    {"code": "N3", "libelle": "Niveau 3"},
+    {"code": "N4", "libelle": "Niveau 4"},
+    {"code": "N5", "libelle": "Niveau 5"},
+    {"code": "MP", "libelle": "Master professionnel"},
+    {"code": "MR", "libelle": "Master recherche"}
+  ],
+  "filieres": []
+}

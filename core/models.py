@@ -185,3 +185,15 @@ class Administrateur(Base):
     mot_de_passe_hash: Mapped[str] = mapped_column(String(255))     # jamais le mot de passe en clair
     nom: Mapped[str | None] = mapped_column(String(120))
     role: Mapped[Role] = mapped_column(Enum(Role), default=Role.REDACTEUR)
+
+
+class Profil(Base):
+    """Niveau (et plus tard filière) choisi par un utilisateur, pour adapter les réponses.
+    Aucune donnée personnelle : seulement l'identifiant haché et deux codes."""
+    __tablename__ = "profil"
+
+    utilisateur_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    niveau: Mapped[str | None] = mapped_column(String(10))      # ex. N3, MP
+    filiere: Mapped[str | None] = mapped_column(String(20))
+    mis_a_jour: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc),
+                                                 onupdate=lambda: datetime.now(timezone.utc))

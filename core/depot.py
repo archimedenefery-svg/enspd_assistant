@@ -8,7 +8,7 @@ où les brouillons sont servis avec un avertissement.
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from core.models import FicheQR, Service, Statut, Theme
+from core.models import FicheQR, Profil, Service, Statut, Theme
 
 
 def statuts_diffusables(mode_demo: bool) -> tuple[Statut, ...]:
@@ -55,3 +55,29 @@ def services(session: Session) -> list[Service]:
 
 def service_par_code(session: Session, code: str) -> Service | None:
     return session.scalar(select(Service).where(Service.code == code).options(selectinload(Service.lieu)))
+
+
+def fiches_par_codes(session: Session, codes: list[str] | tuple[str, ...], mode_demo: bool = False) -> list[FicheQR]:
+    """Fiches diffusables d'une rubrique, dans l'ordre du menu (les fiches non diffusables sont omises)."""
+    if not codes:
+        return []
+    req = (select(FicheQR)
+           .where(FicheQR.code.in_(codes), FicheQR.statut.in_(statuts_diffusables(mode_demo)))
+           .options(selectinload(FicheQR.service), selectinload(FicheQR.theme)))
+    par_code = {f.code: f for f in session.scalars(req)}
+    return [par_code[c] for c in codes if c in par_code]
+
+
+def profil(session: Session, utilisateur_hash: str) -> Profil | None:
+    return session.get(Profil, utilisateur_hash)
+
+
+def enregistrer_profil(session: Session, utilisateur_hash: str, niveau: str | None = None,
+                       filiere: str | None = None) -> Profil:
+    p = session.get(Profil, utilisateur_hash) or Profil(utilisateur_hash=utilisateur_hash)
+    if niveau is not None:
+        p.niveau = niveau
+    if filiere is not None:
+        p.filiere = filiere
+    session.add(p)
+    return p
